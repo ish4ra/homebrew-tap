@@ -1,6 +1,6 @@
 cask "unboundfs" do
-  version "0.2.0-beta.9"
-  sha256 "43fc311743e41525e0863295518ad51b54d21a737ef84a4a19a1970434a07907"
+  version "0.2.0-beta.10"
+  sha256 "ff46e09d0801809b8bea61822252c2b8432d37e5ac054174b64fe8f44db0eefa"
 
   url "https://github.com/ish4ra/UnboundFS/releases/download/v#{version}/UnboundFS-#{version}-macOS-universal.dmg"
   name "UnboundFS"
