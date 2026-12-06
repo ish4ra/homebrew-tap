@@ -9,14 +9,16 @@ Official [Homebrew](https://brew.sh) tap for open-source macOS apps by [Ishara L
 A free, open-source (`GPL-2.0-or-later`) native macOS utility for Windows NTFS Read/Write without kernel extensions, without disabling SIP, and without a paid license.
 
 ```sh
-brew install --cask --no-quarantine ish4ra/tap/unboundfs
+brew install --cask ish4ra/tap/unboundfs
+xattr -cr /Applications/UnboundFS.app
 ```
 
 Or tap first:
 
 ```sh
 brew tap ish4ra/tap
-brew install --cask --no-quarantine unboundfs
+brew install --cask unboundfs
+xattr -cr /Applications/UnboundFS.app
 ```
 
 ### Uninstall
