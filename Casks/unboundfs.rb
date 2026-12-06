@@ -29,7 +29,7 @@ cask "unboundfs" do
 
   caveats <<~EOS
     UnboundFS is distributed free without a paid Apple Developer certificate.
-    Install with --no-quarantine or clear macOS Gatekeeper quarantine once:
+    Clear macOS Gatekeeper quarantine once before first launch:
       xattr -cr /Applications/UnboundFS.app
 
     Then grant Full Disk Access once in:
