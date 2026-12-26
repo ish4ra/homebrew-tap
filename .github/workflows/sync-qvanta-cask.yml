@@ -1,0 +1,199 @@
+name: Sync qVanta Homebrew Cask
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Optional qVanta release tag (e.g. v0.1.0-beta.1). Defaults to the newest release with a macOS arm64 DMG."
+        required: false
+        default: ""
+        type: string
+  schedule:
+    - cron: "15 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: sync-qvanta-cask
+  cancel-in-progress: false
+
+jobs:
+  sync-cask:
+    name: Sync Casks/qvanta.rb from ish4ra/qVanta releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      INPUT_TAG: ${{ inputs.tag_name }}
+      UPSTREAM_REPO: ish4ra/qVanta
+    steps:
+      - name: Checkout homebrew-tap
+        uses: actions/checkout@v7
+
+      - name: Sync qVanta cask if macOS arm64 DMG is published
+        run: |
+          set -euo pipefail
+
+          api_headers=(
+            -H "Accept: application/vnd.github+json"
+            -H "Authorization: Bearer ${GH_TOKEN}"
+            -H "X-GitHub-Api-Version: 2022-11-28"
+          )
+
+          if [ -n "${INPUT_TAG}" ]; then
+            release_json=$(curl -fsSL "${api_headers[@]}" \
+              "https://api.github.com/repos/${UPSTREAM_REPO}/releases/tags/${INPUT_TAG}")
+            match=$(printf '%s' "$release_json" | jq -c '
+              select(.draft == false) |
+              {
+                tag: .tag_name,
+                dmg: (.assets[] | select(.name | test("^qVanta-.+-macos-arm64\\.dmg$")) | .browser_download_url),
+                sha: ((.assets[] | select(.name | test("^qVanta-.+-macos-arm64\\.dmg\\.sha256$")) | .browser_download_url) // "")
+              }
+            ' | head -n 1 || true)
+          else
+            releases_json=$(curl -fsSL "${api_headers[@]}" \
+              "https://api.github.com/repos/${UPSTREAM_REPO}/releases?per_page=20")
+            match=$(printf '%s' "$releases_json" | jq -c '
+              .[] | select(.draft == false) |
+              . as $rel |
+              ($rel.assets[] | select(.name | test("^qVanta-.+-macos-arm64\\.dmg$"))) as $dmg |
+              {
+                tag: $rel.tag_name,
+                dmg: $dmg.browser_download_url,
+                sha: (($rel.assets[] | select(.name == ($dmg.name + ".sha256")) | .browser_download_url) // "")
+              }
+            ' | head -n 1 || true)
+          fi
+
+          if [ -z "$match" ]; then
+            echo "No ${UPSTREAM_REPO} release with a macOS arm64 DMG asset found yet; nothing to update."
+            exit 0
+          fi
+
+          release_tag=$(printf '%s' "$match" | jq -r '.tag')
+          dmg_url=$(printf '%s' "$match" | jq -r '.dmg')
+          sha_url=$(printf '%s' "$match" | jq -r '.sha')
+          version="${release_tag#v}"
+
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)+(-(alpha|beta|rc)\.[0-9]+)?$ ]]; then
+            echo "Error: unexpected version format '${version}' from tag '${release_tag}'." >&2
+            exit 1
+          fi
+
+          expected_url="https://github.com/${UPSTREAM_REPO}/releases/download/v${version}/qVanta-${version}-macos-arm64.dmg"
+          if [ "$dmg_url" != "$expected_url" ]; then
+            echo "Error: DMG URL '${dmg_url}' does not match expected cask URL '${expected_url}'." >&2
+            exit 1
+          fi
+
+          curl -fsIL "$dmg_url" >/dev/null
+
+          if [ -n "$sha_url" ]; then
+            dmg_sha=$(curl -fsSL "$sha_url" | awk 'NR==1 {print $1}')
+          else
+            tmp_dmg="${RUNNER_TEMP}/qVanta-${version}-macos-arm64.dmg"
+            curl -fsSL -o "$tmp_dmg" "$dmg_url"
+            dmg_sha=$(sha256sum "$tmp_dmg" | awk '{print $1}')
+            rm -f "$tmp_dmg"
+          fi
+
+          if ! [[ "$dmg_sha" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Error: invalid SHA-256 '${dmg_sha}'." >&2
+            exit 1
+          fi
+
+          was_new=false
+          if [ ! -f Casks/qvanta.rb ]; then
+            was_new=true
+          fi
+
+          mkdir -p Casks
+          VERSION="${version}" DMG_SHA="${dmg_sha}" python3 - <<'PYEOF'
+          import os
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          dmg_sha = os.environ["DMG_SHA"]
+
+          cask = f'''cask "qvanta" do
+            version "{version}"
+            sha256 "{dmg_sha}"
+
+            url "https://github.com/ish4ra/qVanta/releases/download/v#{{version}}/qVanta-#{{version}}-macos-arm64.dmg"
+            name "qVanta"
+            desc "Modern, dark-first cross-platform BitTorrent client built on qBittorrent Enhanced Edition"
+            homepage "https://github.com/ish4ra/qVanta"
+
+            livecheck do
+              url :url
+              regex(/^v?(\\d+(?:\\.\\d+)+(?:-(?:beta|alpha|rc)\\.\\d+)?)$/i)
+              strategy :github_releases
+            end
+
+            depends_on arch: :arm64
+            depends_on macos: ">= :ventura"
+
+            app "qVanta.app"
+
+            zap trash: [
+              "~/Library/Application Support/qBittorrent",
+              "~/Library/Caches/qBittorrent",
+              "~/Library/Preferences/io.ish4ra.qVanta.plist",
+              "~/Library/Preferences/org.qbittorrent.qBittorrent.plist",
+            ]
+
+            caveats <<~EOS
+              qVanta is distributed free with ad-hoc signing (without a paid Apple Developer ID certificate).
+              Clear macOS Gatekeeper quarantine once before first launch:
+                xattr -cr /Applications/qVanta.app
+            EOS
+          end
+          '''
+          Path("Casks/qvanta.rb").write_text(cask, encoding="utf-8")
+
+          readme = Path("README.md")
+          text = readme.read_text(encoding="utf-8")
+          if "### [qVanta]" not in text:
+              marker = "## Available Casks\n"
+              qvanta_section = (
+                  "## Available Casks\n\n"
+                  "### [qVanta](https://github.com/ish4ra/qVanta)\n\n"
+                  "A modern, dark-first cross-platform BitTorrent client built on qBittorrent Enhanced Edition (`GPL-2.0-or-later`) with zero-restart live theming, floating-card UI, and native macOS Apple Silicon polish.\n\n"
+                  "```sh\n"
+                  "brew install --cask ish4ra/tap/qvanta\n"
+                  "xattr -cr /Applications/qVanta.app\n"
+                  "```\n\n"
+                  "Or tap first:\n\n"
+                  "```sh\n"
+                  "brew tap ish4ra/tap\n"
+                  "brew install --cask qvanta\n"
+                  "xattr -cr /Applications/qVanta.app\n"
+                  "```\n\n"
+                  "Uninstall:\n\n"
+                  "```sh\n"
+                  "brew uninstall --cask qvanta         # keep settings\n"
+                  "brew uninstall --cask --zap qvanta   # remove app and local preferences\n"
+                  "```\n"
+              )
+              if marker in text:
+                  readme.write_text(text.replace(marker, qvanta_section, 1), encoding="utf-8")
+          PYEOF
+
+          ruby -c Casks/qvanta.rb
+
+          if [ -z "$(git status --porcelain Casks/qvanta.rb README.md)" ]; then
+            echo "Casks/qvanta.rb is already up to date (${version}, ${dmg_sha})."
+            exit 0
+          fi
+
+          git config user.name "Ishara Lakshan"
+          git config user.email "ishara@tuta.io"
+          git add Casks/qvanta.rb README.md
+          if [ "$was_new" = "true" ]; then
+            git commit -m "feat(cask): add qvanta ${version}"
+          else
+            git commit -m "chore(cask): update qvanta to ${version}"
+          fi
+          git push origin HEAD:main
