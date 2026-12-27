@@ -1,60 +1,74 @@
 # ish4ra Homebrew Tap
 
-Official [Homebrew](https://brew.sh) tap for open-source macOS apps by [Ishara Lakshan (`ish4ra`)](https://github.com/ish4ra).
+Official [Homebrew](https://brew.sh) tap for free, open-source macOS apps by [Ishara Lakshan (`ish4ra`)](https://github.com/ish4ra).
+
+## Quick Start
+
+```sh
+brew tap ish4ra/tap
+```
 
 ## Available Casks
 
+| App | Cask | Latest Version | Architecture | Minimum macOS |
+| --- | --- | --- | --- | --- |
+| [qVanta](https://github.com/ish4ra/qVanta) | `ish4ra/tap/qvanta` | `0.1.0-beta.2` | Apple Silicon (`arm64`) | macOS 13 (Ventura)+ |
+| [UnboundFS](https://github.com/ish4ra/UnboundFS) | `ish4ra/tap/unboundfs` | `0.3.0-beta.1` | Universal (`arm64` / `x86_64`) | macOS 14 (Sonoma)+ |
+
 ### [qVanta](https://github.com/ish4ra/qVanta)
 
-A modern, dark-first cross-platform BitTorrent client built on qBittorrent Enhanced Edition (`GPL-2.0-or-later`) with zero-restart live theming, floating-card UI, and native macOS Apple Silicon polish.
+Modern, dark-first cross-platform BitTorrent client built on qBittorrent Enhanced Edition.
+
+**Install:**
 
 ```sh
 brew install --cask ish4ra/tap/qvanta
 xattr -cr /Applications/qVanta.app
 ```
 
-Or tap first:
+**Upgrade:**
 
 ```sh
-brew tap ish4ra/tap
-brew install --cask qvanta
+brew upgrade --cask ish4ra/tap/qvanta
 xattr -cr /Applications/qVanta.app
 ```
 
-Uninstall:
+**Uninstall:**
 
 ```sh
-brew uninstall --cask qvanta         # keep settings
-brew uninstall --cask --zap qvanta   # remove app and local preferences
+brew uninstall --cask qvanta        # keep settings
+brew uninstall --cask --zap qvanta  # remove app and local preferences
 ```
 
 ### [UnboundFS](https://github.com/ish4ra/UnboundFS)
 
-A free, open-source (`GPL-2.0-or-later`) native macOS utility for Windows NTFS Read/Write without kernel extensions, without disabling SIP, and without a paid license.
+Free, open-source macOS NTFS Read/Write utility without kexts or SIP disable.
+
+**Install:**
 
 ```sh
 brew install --cask ish4ra/tap/unboundfs
 xattr -cr /Applications/UnboundFS.app
 ```
 
-Or tap first:
+**Upgrade:**
 
 ```sh
-brew tap ish4ra/tap
-brew install --cask unboundfs
+brew upgrade --cask ish4ra/tap/unboundfs
 xattr -cr /Applications/UnboundFS.app
 ```
 
-### Uninstall
-
-Standard uninstall (keeps your settings and optional Passwordless helper):
+**Uninstall:**
 
 ```sh
-brew uninstall --cask unboundfs
+brew uninstall --cask unboundfs        # keep settings
+brew uninstall --cask --zap unboundfs  # remove app and local preferences
 ```
 
-Complete wipe (also removes optional root helper, sudoers rule, local signing keychain, and preferences):
+**Post-install note:**
 
-```sh
-brew uninstall --cask --zap unboundfs
-```
+- Grant Full Disk Access once in: `System Settings -> Privacy & Security -> Full Disk Access`
+
+## Notes on Gatekeeper (Unsigned / Ad-hoc Signed Free Apps)
+
+Apps in this tap are distributed free and open-source without a paid Apple Developer ID certificate. Because Homebrew 5.0+ removed `--no-quarantine`, run `xattr -cr /Applications/<AppName>.app` once after installing or upgrading.

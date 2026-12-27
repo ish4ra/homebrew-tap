@@ -1,0 +1,41 @@
+name: Sync Homebrew Tap README
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Casks/*.rb"
+      - "scripts/update_readme.py"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-readme
+  cancel-in-progress: false
+
+jobs:
+  sync-readme:
+    name: Keep README.md synced with all Casks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout homebrew-tap
+        uses: actions/checkout@v7
+
+      - name: Regenerate README.md from Casks/*.rb
+        run: |
+          set -euo pipefail
+          python3 scripts/update_readme.py
+          if [ -z "$(git status --porcelain README.md)" ]; then
+            echo "README.md is already up to date."
+            exit 0
+          fi
+
+          git config user.name "Ishara Lakshan"
+          git config user.email "ishara@tuta.io"
+          git add README.md
+          git commit -m "docs(readme): sync cask index and versions"
+          git push origin HEAD:main
