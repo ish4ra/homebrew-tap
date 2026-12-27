@@ -152,35 +152,9 @@ jobs:
           end
           '''
           Path("Casks/qvanta.rb").write_text(cask, encoding="utf-8")
-
-          readme = Path("README.md")
-          text = readme.read_text(encoding="utf-8")
-          if "### [qVanta]" not in text:
-              marker = "## Available Casks\n"
-              qvanta_section = (
-                  "## Available Casks\n\n"
-                  "### [qVanta](https://github.com/ish4ra/qVanta)\n\n"
-                  "A modern, dark-first cross-platform BitTorrent client built on qBittorrent Enhanced Edition (`GPL-2.0-or-later`) with zero-restart live theming, floating-card UI, and native macOS Apple Silicon polish.\n\n"
-                  "```sh\n"
-                  "brew install --cask ish4ra/tap/qvanta\n"
-                  "xattr -cr /Applications/qVanta.app\n"
-                  "```\n\n"
-                  "Or tap first:\n\n"
-                  "```sh\n"
-                  "brew tap ish4ra/tap\n"
-                  "brew install --cask qvanta\n"
-                  "xattr -cr /Applications/qVanta.app\n"
-                  "```\n\n"
-                  "Uninstall:\n\n"
-                  "```sh\n"
-                  "brew uninstall --cask qvanta         # keep settings\n"
-                  "brew uninstall --cask --zap qvanta   # remove app and local preferences\n"
-                  "```\n"
-              )
-              if marker in text:
-                  readme.write_text(text.replace(marker, qvanta_section, 1), encoding="utf-8")
           PYEOF
 
+          python3 scripts/update_readme.py
           ruby -c Casks/qvanta.rb
 
           if [ -z "$(git status --porcelain Casks/qvanta.rb README.md)" ]; then
