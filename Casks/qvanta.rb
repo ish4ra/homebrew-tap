@@ -1,6 +1,6 @@
 cask "qvanta" do
-  version "0.1.0-beta.2"
-  sha256 "8c1568a71e2c8624cf518e804309b0eb299c760c9cb17dc4f61aebb5df83504e"
+  version "0.2.0-beta.2"
+  sha256 "33029f549d07849e6ae0cf1b62b68675b985e17a13ec24ff413afe1fbbe17a4e"
 
   url "https://github.com/ish4ra/qVanta/releases/download/v#{version}/qVanta-#{version}-macos-arm64.dmg"
   name "qVanta"

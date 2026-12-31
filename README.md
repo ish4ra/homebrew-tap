@@ -12,7 +12,7 @@ brew tap ish4ra/tap
 
 | App | Cask | Latest Version | Architecture | Minimum macOS |
 | --- | --- | --- | --- | --- |
-| [qVanta](https://github.com/ish4ra/qVanta) | `ish4ra/tap/qvanta` | `0.1.0-beta.2` | Apple Silicon (`arm64`) | macOS 13 (Ventura)+ |
+| [qVanta](https://github.com/ish4ra/qVanta) | `ish4ra/tap/qvanta` | `0.2.0-beta.2` | Apple Silicon (`arm64`) | macOS 13 (Ventura)+ |
 | [UnboundFS](https://github.com/ish4ra/UnboundFS) | `ish4ra/tap/unboundfs` | `0.3.0-beta.1` | Universal (`arm64` / `x86_64`) | macOS 14 (Sonoma)+ |
 
 ### [qVanta](https://github.com/ish4ra/qVanta)
