@@ -9,7 +9,7 @@ on:
         default: ""
         type: string
   schedule:
-    - cron: "15 * * * *"
+    - cron: "*/15 * * * *"
 
 permissions: {}
 
@@ -54,17 +54,44 @@ jobs:
             ' | head -n 1 || true)
           else
             releases_json=$(curl -fsSL "${api_headers[@]}" \
-              "https://api.github.com/repos/${UPSTREAM_REPO}/releases?per_page=20")
-            match=$(printf '%s' "$releases_json" | jq -c '
-              .[] | select(.draft == false) |
-              . as $rel |
-              ($rel.assets[] | select(.name | test("^qVanta-.+-macos-arm64\\.dmg$"))) as $dmg |
-              {
-                tag: $rel.tag_name,
-                dmg: $dmg.browser_download_url,
-                sha: (($rel.assets[] | select(.name == ($dmg.name + ".sha256")) | .browser_download_url) // "")
-              }
-            ' | head -n 1 || true)
+              "https://api.github.com/repos/${UPSTREAM_REPO}/releases?per_page=30")
+            match=$(printf '%s' "$releases_json" | python3 - <<'PYSEL'
+          import json, re, sys
+
+          PRE_RANK = {"alpha": 1, "beta": 2, "pre": 2, "rc": 3}
+          VER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|pre|rc)\.(\d+))?$", re.IGNORECASE)
+
+          def semver_key(tag: str) -> tuple[int, int, int, int, int, int]:
+              m = VER_RE.match(tag.strip())
+              if not m:
+                  return (0, 0, 0, 0, 0, 0)
+              major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+              pre_kind = (m.group(4) or "").lower()
+              pre_num = int(m.group(5)) if m.group(5) else 0
+              is_stable = 1 if not pre_kind else 0
+              return (major, minor, patch, is_stable, PRE_RANK.get(pre_kind, 0), pre_num)
+
+          releases = json.load(sys.stdin)
+          candidates = []
+          for rel in releases:
+              if rel.get("draft"):
+                  continue
+              tag = rel.get("tag_name", "")
+              assets = rel.get("assets", [])
+              dmg = next((a for a in assets if re.match(r"^qVanta-.+-macos-arm64\.dmg$", a.get("name", ""))), None)
+              if not dmg:
+                  continue
+              sha = next((a.get("browser_download_url", "") for a in assets if a.get("name") == dmg["name"] + ".sha256"), "")
+              candidates.append((semver_key(tag), rel.get("published_at", ""), {
+                  "tag": tag,
+                  "dmg": dmg.get("browser_download_url", ""),
+                  "sha": sha,
+              }))
+          if candidates:
+              candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+              print(json.dumps(candidates[0][2]))
+          PYSEL
+            )
           fi
 
           if [ -z "$match" ]; then

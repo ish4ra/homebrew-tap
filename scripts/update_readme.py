@@ -129,6 +129,7 @@ def render_readme(casks: list[CaskInfo]) -> str:
             "**Upgrade:**",
             "",
             "```sh",
+            "brew update",
             f"brew upgrade --cask ish4ra/tap/{c.token}",
         ])
         if needs_xattr:

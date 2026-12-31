@@ -29,6 +29,7 @@ xattr -cr /Applications/qVanta.app
 **Upgrade:**
 
 ```sh
+brew update
 brew upgrade --cask ish4ra/tap/qvanta
 xattr -cr /Applications/qVanta.app
 ```
@@ -54,6 +55,7 @@ xattr -cr /Applications/UnboundFS.app
 **Upgrade:**
 
 ```sh
+brew update
 brew upgrade --cask ish4ra/tap/unboundfs
 xattr -cr /Applications/UnboundFS.app
 ```
